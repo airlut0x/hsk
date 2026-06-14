@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSK Road to HSK3 — Интерактивная Платформа</title>
+    <!-- Подключаем Tailwind CSS для потрясающего современного премиум-дизайна -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключаем Hanzi Writer для продвинутого распознавания написания иероглифов -->
+    <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #09090b;
+        }
+        /* Кастомный скроллбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #121214;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
+        }
+        /* Скрытие пиньиня по селектору класса */
+        .hide-pinyin .pinyin-text {
+            display: none !important;
+        }
+
+        /* Тетрадный стиль прописей Тиандзиге на основе image_1e4ad6.png */
+        .tianzige-grid {
+            width: 180px;
+            height: 180px;
+            position: relative;
+            background-color: #ffffff;
+            border: 4px solid #15803d; /* Насыщенная зеленая рамка из image_1e4ad6.png */
+            border-radius: 8px;
+            display: inline-block;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.06), 0 4px 6px rgba(0,0,0,0.15);
+            transition: all 0.25s ease-in-out;
+        }
+        .tianzige-grid::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            border-left: 2px dashed #15803d; /* Вертикальный зеленый пунктир */
+            transform: translateX(-50%);
+            pointer-events: none;
+        }
+        .tianzige-grid::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            border-top: 2px dashed #15803d; /* Горизонтальный зеленый пунктир */
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+        /* Подсветка активного и завершенного иероглифов */
+        .tianzige-grid.active-char {
+            border-color: #f59e0b; /* Янтарный цвет для активного написания */
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.5);
+        }
+        .tianzige-grid.completed-char {
+            border-color: #10b981; /* Изумрудный цвет для завершенного */
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+        }
+    </style>
+</head>
+<body class="text-zinc-200 min-h-screen flex flex-col justify-between">
+
+    <header class="bg-zinc-950 border-b border-zinc-800 py-6 px-4 text-center">
+        <h1 class="text-3xl font-extrabold tracking-tight text-white">HSK Road to HSK3</h1>
+        <p class="text-zinc-400 text-sm mt-1">Премиальная интерактивная среда интенсивного изучения китайского языка</p>
+    </header>
+
+    <!-- Стек-навигация (Glassmorphism) -->
+    <nav class="sticky top-0 z-50 bg-zinc-950/80 backdrop-blur-md border-b border-zinc-800 px-4 py-2 flex justify-center gap-2">
+        <button onclick="switchView('dashboard')" id="nav-dashboard" class="px-4 py-2 text-sm font-semibold rounded-xl transition duration-200 text-zinc-400 hover:text-white hover:bg-zinc-900 active">Главная</button>
+        <button onclick="switchView('lesson')" id="nav-lesson" class="px-4 py-2 text-sm font-semibold rounded-xl transition duration-200 text-zinc-400 hover:text-white hover:bg-zinc-900">Кабинет урока</button>
+        <button onclick="switchView('review')" id="nav-review" class="px-4 py-2 text-sm font-semibold rounded-xl transition duration-200 text-zinc-400 hover:text-white hover:bg-zinc-900">Повторение</button>
+        <button onclick="switchView('tests')" id="nav-tests" class="px-4 py-2 text-sm font-semibold rounded-xl transition duration-200 text-zinc-400 hover:text-white hover:bg-zinc-900">Тесты</button>
+        <button onclick="switchView('stats')" id="nav-stats" class="px-4 py-2 text-sm font-semibold rounded-xl transition duration-200 text-zinc-400 hover:text-white hover:bg-zinc-900">Статистика</button>
+    </nav>
+
+    <main class="max-w-4xl mx-auto w-full px-4 py-8 flex-grow flex flex-col gap-8">
+        
+        <!-- ==========================================
+             РАЗДЕЛ 1: ДАШБОРД (ГЛАВНАЯ)
+             ========================================== -->
+        <section id="section-dashboard" class="view-section flex flex-col gap-6">
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <span class="w-1.5 h-6 bg-amber-400 rounded-full"></span>
+                    Ваш общий прогресс курса
+                </h2>
+                <!-- Контейнер для прогресс-бара -->
+                <div class="w-full bg-zinc-950 h-3 rounded-full overflow-hidden border border-zinc-800 mb-2">
+                    <div id="progressBar" class="h-full bg-emerald-500 rounded-full w-0 transition-all duration-500"></div>
+                </div>
+                <p id="progressText" class="text-right text-sm font-semibold text-emerald-400">0% пройденного материала</p>
+            </div>
+
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h3 class="text-sm font-medium text-zinc-400 uppercase tracking-wider">Текущая учебная цель</h3>
+                    <p id="todayLesson" class="text-lg font-bold text-amber-400 mt-1">День 1 — Загрузка...</p>
+                </div>
+                <div class="flex gap-2 w-full md:w-auto">
+                    <button class="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold px-6 py-3 rounded-xl transition shadow-lg shadow-emerald-500/20 flex-grow text-center" onclick="openLesson()">Продолжить обучение</button>
+                    <button class="bg-zinc-800 hover:bg-zinc-750 text-zinc-300 font-semibold px-4 py-3 rounded-xl transition" onclick="resetProgress()">Сбросить</button>
+                </div>
+            </div>
+
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
+                <h2 class="text-xl font-bold text-white mb-2 flex items-center gap-2">
+                    <span class="w-1.5 h-6 bg-amber-400 rounded-full"></span>
+                    Карта intensive-курса (105 Дней)
+                </h2>
+                <p class="text-zinc-400 text-xs mb-4">Нажмите на любой день, чтобы мгновенно загрузить его учебный план:</p>
+                <div class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2" id="courseMapGrid"></div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             РАЗДЕЛ 2: КАБИНЕТ УРОКА
+             ========================================== -->
+        <section id="section-lesson" class="view-section hidden flex flex-col gap-6">
+            <div class="flex justify-between items-center bg-zinc-900/50 p-4 border border-zinc-800 rounded-2xl">
+                <button id="prevLessonBtn" class="bg-zinc-800 hover:bg-zinc-750 text-white font-semibold px-4 py-2 rounded-xl transition text-sm disabled:opacity-30" onclick="goPrev()">← Назад</button>
+                <span id="lessonNavTitle" class="font-bold text-amber-400 text-center text-sm md:text-base">День 1</span>
+                <button id="nextLessonBtn" class="bg-zinc-800 hover:bg-zinc-750 text-white font-semibold px-4 py-2 rounded-xl transition text-sm disabled:opacity-30" onclick="goNext()">Вперед →</button>
+            </div>
+
+            <!-- Чек-лист готовности урока -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
+                <h2 class="text-lg font-bold text-white mb-3">📋 Чек-лист готовности урока</h2>
+                <p class="text-xs text-zinc-400 mb-4">Для разблокировки фиксации урока вы должны выполнить все доступные действия:</p>
+                <div class="flex flex-col gap-3 text-sm">
+                    <div class="flex items-center gap-3 bg-zinc-950 p-3 rounded-xl border border-zinc-800">
+                        <input type="checkbox" id="chk-read" disabled class="w-5 h-5 rounded border-zinc-700 text-emerald-500 focus:ring-0 bg-zinc-900 pointer-events-none">
+                        <label for="chk-read" class="font-medium text-zinc-300">1. Ознакомиться со словами и подтвердить чтение</label>
+                    </div>
+                    <div class="flex items-center gap-3 bg-zinc-950 p-3 rounded-xl border border-zinc-800">
+                        <input type="checkbox" id="chk-writing" disabled class="w-5 h-5 rounded border-zinc-700 text-emerald-500 focus:ring-0 bg-zinc-900 pointer-events-none">
+                        <label for="chk-writing" class="font-medium text-zinc-300">2. Отработать написание всех иероглифов урока</label>
+                    </div>
+                    <div class="flex items-center gap-3 bg-zinc-950 p-3 rounded-xl border border-zinc-800">
+                        <input type="checkbox" id="chk-puzzle" disabled class="w-5 h-5 rounded border-zinc-700 text-emerald-500 focus:ring-0 bg-zinc-900 pointer-events-none">
+                        <label for="chk-puzzle" class="font-medium text-zinc-300">3. Собрать все предложения в конструкторе фраз</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Раздел: Связный текст (Итоги недели — каждые 7 дней) -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl hidden" id="textCard">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        <span class="w-1.5 h-6 bg-emerald-500 rounded-full"></span>
+                        Итоговый текст недели
+                    </h2>
+                    <button class="bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold px-3 py-1.5 rounded-lg text-zinc-300 transition" onclick="toggleSectionPinyin('textCard', this)">🙈 Скрыть Пиньинь</button>
+                </div>
+                <div id="textContent" class="bg-zinc-950 border border-zinc-850 p-6 rounded-xl space-y-4"></div>
+            </div>
+
+            <!-- Раздел: Новые слова -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl" id="wordsCard">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        <span class="w-1.5 h-6 bg-amber-400 rounded-full"></span>
+                        Новые слова
+                    </h2>
+                    <button class="bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold px-3 py-1.5 rounded-lg text-zinc-300 transition" onclick="toggleSectionPinyin('wordsCard', this)">🙈 Скрыть Пиньинь</button>
+                </div>
+                <div id="wordsContainer" class="flex flex-col gap-4"></div>
+                
+                <div class="mt-6 border-t border-zinc-800 pt-4 text-center">
+                    <button id="btn-words-confirm" class="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-6 py-2.5 rounded-xl transition" onclick="confirmWordsRead()">
+                        📖 Я изучил все слова урока
+                    </button>
+                </div>
+            </div>
+
+            <!-- Раздел: Примеры -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl" id="phrasesCard">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        <span class="w-1.5 h-6 bg-amber-400 rounded-full"></span>
+                        Примеры использования фраз
+                    </h2>
+                    <button class="bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold px-3 py-1.5 rounded-lg text-zinc-300 transition" onclick="toggleSectionPinyin('phrasesCard', this)">🙈 Скрыть Пиньинь</button>
+                </div>
+                <div id="phrasesContainer" class="flex flex-col gap-4"></div>
+            </div>
+
+            <!-- Раздел: Диалоги -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl" id="dialogCard">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        <span class="w-1.5 h-6 bg-amber-400 rounded-full"></span>
+                        Интерактивный диалог
+                    </h2>
+                    <button class="bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold px-3 py-1.5 rounded-lg text-zinc-300 transition" onclick="toggleSectionPinyin('dialogCard', this)">🙈 Скрыть Пиньинь</button>
+                </div>
+                <div id="dialogContent" class="flex flex-col gap-4"></div>
+            </div>
+
+            <!-- Раздел: Грамматика -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl" id="grammarCard">
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <span class="w-1.5 h-6 bg-amber-400 rounded-full"></span>
+                    Грамматика и структуры
+                </h2>
+                <div id="grammarContent" class="text-zinc-300 space-y-2"></div>
+            </div>
+
+            <!-- Тренажер каллиграфии -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl" id="writingSection">
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <span class="w-1.5 h-6 bg-amber-400 rounded-full"></span>
+                    Тренажер каллиграфии (Прописи)
+                </h2>
+                <div class="flex justify-center gap-2 mb-4 flex-wrap">
+                    <button class="rep-btn bg-zinc-800 text-zinc-300 text-xs px-3 py-1 rounded-full transition" onclick="setRepetitions(1, this)">1 раз</button>
+                    <button class="rep-btn active bg-amber-400 text-zinc-950 text-xs px-3 py-1 rounded-full transition" onclick="setRepetitions(3, this)">3 раза</button>
+                    <button class="rep-btn bg-zinc-800 text-zinc-300 text-xs px-3 py-1 rounded-full transition" onclick="setRepetitions(5, this)">5 раз</button>
+                    <button class="rep-btn bg-zinc-800 text-zinc-300 text-xs px-3 py-1 rounded-full transition" onclick="setRepetitions(10, this)">10 раз</button>
+                </div>
+                <div class="bg-zinc-950 border border-zinc-800 p-4 rounded-xl text-center mb-4">
+                    <!-- Заменили иероглиф на Пиньинь по запросу -->
+                    <h3 id="targetChar" class="text-4xl font-extrabold text-amber-400">...</h3>
+                    <p id="targetMeta" class="text-xs text-zinc-400 mt-2"></p>
+                    <p id="charProgress" class="text-sm font-bold text-emerald-400 mt-1"></p>
+                </div>
+                <!-- Контейнер для динамических тетрадных сеток Тиандзиге -->
+                <div id="character-target" class="mx-auto flex flex-row flex-wrap gap-4 justify-center items-center overflow-x-auto p-4 bg-zinc-950/40 rounded-2xl border border-zinc-800 mb-4 min-h-[220px]"></div>
+                <div class="flex justify-center gap-2 flex-wrap">
+                    <!-- Кнопка «Предыдущее слово» добавлена сюда -->
+                    <button id="prevWordBtn" class="bg-zinc-850 hover:bg-zinc-800 text-xs text-zinc-300 font-semibold px-4 py-2.5 rounded-xl transition" onclick="goToPrevWord()">← Предыдущее слово</button>
+                    <button id="toggleOutlineBtn" class="bg-zinc-850 hover:bg-zinc-800 text-xs text-zinc-300 font-semibold px-4 py-2.5 rounded-xl transition">🙈 Скрыть контур</button>
+                    <button id="animateCharBtn" class="bg-amber-500 hover:bg-amber-400 text-xs text-zinc-950 font-bold px-4 py-2.5 rounded-xl transition">🎬 Анимация-подсказка</button>
+                </div>
+            </div>
+
+            <!-- Конструктор предложений -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl" id="puzzleSection">
+                <h2 class="text-xl font-bold text-white mb-1 flex items-center gap-2">
+                    <span class="w-1.5 h-6 bg-amber-400 rounded-full"></span>
+                    Конструктор предложений
+                </h2>
+                <div class="flex justify-between text-xs text-zinc-400 mb-4">
+                    <span>Переведите фразу на китайский:</span>
+                    <span id="puzzleProgress" class="font-semibold text-amber-400">0 из 0</span>
+                </div>
+                <p id="puzzleTask" class="text-base font-bold text-amber-400 bg-zinc-950 border border-zinc-850 p-4 rounded-xl mb-4"></p>
+                <div class="puzzle-slots border-2 border-zinc-800 rounded-2xl bg-zinc-950 min-h-[65px] p-3 flex flex-wrap gap-2 mb-4" id="puzzleSlots"></div>
+                <div class="word-pool bg-zinc-900/50 p-4 border border-zinc-800 border-dashed rounded-xl flex flex-wrap gap-2 justify-center" id="wordPool"></div>
+                <div class="mt-4 flex gap-2 justify-center">
+                    <button id="resetPuzzleBtn" class="bg-zinc-850 hover:bg-zinc-800 text-zinc-300 font-semibold px-4 py-2.5 rounded-xl transition text-sm">Сбросить</button>
+                    <button id="checkPuzzleBtn" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-2.5 rounded-xl transition text-sm">Проверить сборку</button>
+                </div>
+                <div id="puzzleFeedback" class="mt-3 text-center font-bold text-sm"></div>
+            </div>
+
+            <button id="finishLessonBtn" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-4 px-6 rounded-2xl transition duration-200 shadow-xl shadow-emerald-500/10 text-lg mt-4 disabled:opacity-35 disabled:cursor-not-allowed" disabled onclick="saveLessonProgress()">
+                Зафиксировать прогресс по уроку
+            </button>
+        </section>
+
+        <!-- ==========================================
+             РАЗДЕЛ 3: СИСТЕМА ПОВТОРЕНИЯ КАРТОЧЕК
+             ========================================== -->
+        <section id="section-review" class="view-section hidden flex flex-col gap-6">
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
+                <h2 class="text-xl font-bold text-white mb-2">Умное повторение слов</h2>
+                <p class="text-xs text-zinc-400 mb-6">Карточки интервального повторения по системе Лейтнера (1–3–7–14 дней)</p>
+                
+                <div id="flashcard" class="bg-zinc-950 border border-zinc-800 rounded-2xl p-8 min-h-[200px] flex flex-col justify-center items-center cursor-pointer transition duration-300 hover:border-zinc-700 shadow-inner">
+                    <div id="cardFront" class="text-6xl font-bold text-white">...</div>
+                    <div id="cardBack" class="hidden mt-6 text-center">
+                        <div class="pinyin-text text-2xl font-bold text-amber-400">nǐ</div>
+                        <div class="translation-text text-lg text-zinc-300 mt-2">ты</div>
+                    </div>
+                </div>
+                
+                <div class="flex gap-2 justify-center mt-6">
+                    <button class="bg-zinc-800 hover:bg-zinc-750 text-white font-semibold px-6 py-3 rounded-xl transition text-sm" onclick="showAnswer()">Показать ответ</button>
+                    <button class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-3 rounded-xl transition text-sm" onclick="knowWord()">Знаю</button>
+                    <button class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-6 py-3 rounded-xl transition text-sm" onclick="dontKnowWord()">Не знаю</button>
+                </div>
+            </div>
+
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
+                <h3 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-4">Статистика текущей сессии</h3>
+                <div class="grid grid-cols-2 gap-4 text-center">
+                    <div class="bg-zinc-950 p-4 border border-zinc-855 rounded-xl">
+                        <p class="text-xs text-zinc-500">Вспомнили сразу</p>
+                        <span id="knownCount" class="text-2xl font-bold text-emerald-400">0</span>
+                    </div>
+                    <div class="bg-zinc-950 p-4 border border-zinc-855 rounded-xl">
+                        <p class="text-xs text-zinc-500">Ошиблись / На доработку</p>
+                        <span id="wrongCount" class="text-2xl font-bold text-rose-400">0</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             РАЗДЕЛ 4: ТЕСТИРОВАНИЕ
+             ========================================== -->
+        <section id="section-tests" class="view-section hidden flex flex-col gap-6">
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
+                <h2 class="text-xl font-bold text-white mb-4">Выберите режим тестирования</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <button class="bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 p-4 rounded-xl text-center font-semibold text-zinc-300 transition hover:border-amber-500" onclick="startVocabularyTest()">Слова (Перевод)</button>
+                    <button class="bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 p-4 rounded-xl text-center font-semibold text-zinc-300 transition hover:border-amber-500" onclick="startPinyinTest()">Пиньинь</button>
+                    <button class="bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 p-4 rounded-xl text-center font-semibold text-zinc-300 transition hover:border-amber-500" onclick="startGrammarTest()">Грамматика</button>
+                    <button class="bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 p-4 rounded-xl text-center font-semibold text-zinc-300 transition hover:border-amber-500" onclick="startReadingTest()">Чтение текста</button>
+                </div>
+            </div>
+
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl" id="testCard">
+                <h2 class="text-lg font-bold text-white mb-4">Тестовая сессия</h2>
+                <div id="testContainer" class="text-center py-8">
+                    <p class="text-zinc-500">Выберите любой тест выше, чтобы запустить его</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             РАЗДЕЛ 5: ПОЛНАЯ СТАТИСТИКА
+             ========================================== -->
+        <section id="section-stats" class="view-section hidden flex flex-col gap-6">
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
+                <h2 class="text-xl font-bold text-white mb-4">Общий прогресс курса</h2>
+                <div class="w-full bg-zinc-950 h-3 rounded-full overflow-hidden border border-zinc-800 mb-2">
+                    <div id="statsProgressBar" class="h-full bg-emerald-500 rounded-full w-0 transition-all duration-500"></div>
+                </div>
+                <p id="statsProgressText" class="text-right text-sm font-semibold text-emerald-400">0%</p>
+            </div>
+
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
+                <h2 class="text-xl font-bold text-white mb-4">Показатели обучения</h2>
+                <div class="flex flex-col gap-3">
+                    <div class="flex justify-between border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-400">Выполнено уроков:</span>
+                        <span id="completedLessonsCount" class="font-bold text-emerald-400">0</span>
+                    </div>
+                    <div class="flex justify-between border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-400">Осталось уроков:</span>
+                        <span id="remainingLessons" class="font-bold text-amber-400">105</span>
+                    </div>
+                    <div class="flex justify-between border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-400">Изучено слов в пуле:</span>
+                        <span id="learnedWordsCount" class="font-bold text-emerald-400">0</span>
+                    </div>
+                    <div class="flex justify-between border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-400">Текущая серия дней:</span>
+                        <span id="streakCount" class="font-bold text-amber-400">0 дней</span>
+                    </div>
+                    <div class="flex justify-between border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-400">Завершено тестов:</span>
+                        <span id="testsCompleted" class="font-bold text-white">0</span>
+                    </div>
+                    <div class="flex justify-between pb-2">
+                        <span class="text-zinc-400">Средний результат тестов:</span>
+                        <span id="averageScore" class="font-bold text-emerald-400">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
+                <h2 class="text-lg font-bold text-white mb-2">Прогноз готовности к экзамену HSK 3</h2>
+                <p id="examPrediction" class="text-sm font-medium text-amber-400"></p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Глобальная плавающая кнопка вызова тренажёра (Письмо по памяти) -->
+    <button class="fixed bottom-6 right-6 z-40 bg-emerald-500 hover:bg-emerald-600 text-white font-bold p-4 rounded-full shadow-2xl transition shadow-emerald-500/20 hover:scale-105 active:scale-95 flex items-center gap-2 text-sm md:text-base border border-emerald-400" onclick="startNewTrainerSession()">
+        <span>🧠 Тренировка письма</span>
+    </button>
+
+    <!-- Полноэкранный виджет тренажёра (Сделали max-w-3xl для вмещения длинных слов) -->
+    <div id="trainer-ui-wrapper" class="fixed inset-0 bg-black/90 backdrop-blur-md hidden items-center justify-center p-4 z-[9999]">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 max-w-3xl w-full relative mx-4">
+            <button onclick="document.getElementById('trainer-ui-wrapper').style.display='none'" class="absolute top-4 right-4 text-zinc-400 hover:text-white text-2xl font-bold">&times;</button>
+            <div id="trainer-ui"></div>
+        </div>
+    </div>
+
+    <!-- Глобальное кастомное всплывающее окно (Заменяет alert/confirm) -->
+    <div id="custom-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-[10000] transition-opacity duration-200">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center">
+            <h3 id="modal-title" class="text-lg font-bold text-white mb-2">Уведомление</h3>
+            <p id="modal-text" class="text-zinc-300 text-sm mb-6 leading-relaxed"></p>
+            <div id="modal-actions" class="flex gap-2 justify-center">
+                <button id="modal-btn-ok" class="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition">Понятно</button>
+                <button id="modal-btn-cancel" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold px-5 py-2.5 rounded-xl text-sm transition hidden">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-zinc-950 border-t border-zinc-900 text-center py-4 text-xs text-zinc-600">
+        &copy; 2026 HSK Road to HSK3. Все права защищены. Работает на Python Flask.
+    </footer>
+
+    <!-- Важный этап интеграции: скрипт data.js теперь отдаётся Python-сервером -->
+    <script src="/data.js"></script>
+
+    <script>
+        let currentLessonDay = 1;
+        let completedLessons = JSON.parse(localStorage.getItem("completedLessons")) || [];
+        let masteryPool = JSON.parse(localStorage.getItem("masteryPool")) || [];
+        
+        // Кабинет урока: чек-лист готовности
+        let lessonReadConfirmed = false;
+        let lessonWritingConfirmed = false;
+        let lessonPuzzleConfirmed = false;
+
+        // Каллиграфия в уроке (с поддержкой адаптивных сеток Тиандзиге)
+        let currentLessonWordIndex = 0;
+        let currentRepetition = 1;
+        let showOutline = true;
+        let repetitionsTarget = 3;
+        let writersList = [];
+        let activeCharIndex = 0;
+
+        // Пазлы
+        let selectedBlocks = [];
+        let activePuzzles = [];
+        let currentPuzzleIndex = 0;
+
+        // Повторение
+        let reviewCards = [];
+        let currentReviewIndex = 0;
+        let reviewKnownCount = 0;
+        let reviewWrongCount = 0;
+
+        // Тесты
+        let testScore = 0;
+        let testQuestionIndex = 0;
+        let testPool = [];
+        let testMode = "";
+        const TEST_LIMIT = 5;
+
+        // Письмо по памяти (Тренажёр)
+        let trainerCards = [];
+        let currentTrainerCardIndex = 0;
+        let currentTrainerWriter = null;
+        let currentTrainerCharIndex = 0;
+
+        // КЛИЕНТСКИЕ КАСКИ МОДАЛЬНЫХ ОКОН
+        function showCustomAlert(message, title = "Уведомление") {
+            const modal = document.getElementById("custom-modal");
+            const titleEl = document.getElementById("modal-title");
+            const textEl = document.getElementById("modal-text");
+            const okBtn = document.getElementById("modal-btn-ok");
+            const cancelBtn = document.getElementById("modal-btn-cancel");
+            
+            titleEl.textContent = title;
+            textEl.textContent = message;
+            cancelBtn.classList.add("hidden");
+            
+            modal.style.display = "flex";
+            okBtn.onclick = () => { modal.style.display = "none"; };
+        }
+
+        function showCustomConfirm(message, callback, title = "Подтверждение") {
+            const modal = document.getElementById("custom-modal");
+            const titleEl = document.getElementById("modal-title");
+            const textEl = document.getElementById("modal-text");
+            const okBtn = document.getElementById("modal-btn-ok");
+            const cancelBtn = document.getElementById("modal-btn-cancel");
+            
+            titleEl.textContent = title;
+            textEl.textContent = message;
+            cancelBtn.classList.remove("hidden");
+            
+            modal.style.display = "flex";
+            okBtn.onclick = () => {
+                modal.style.display = "none";
+                if (callback) callback(true);
+            };
+            cancelBtn.onclick = () => {
+                modal.style.display = "none";
+                if (callback) callback(false);
+            };
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            let attempts = 0;
+            const checkInterval = setInterval(() => {
+                if (window.data && Object.keys(window.data).length > 0) {
+                    clearInterval(checkInterval);
+                    updateProgressUI();
+                    renderCourseMap();
+                    switchView('dashboard');
+                } else if (attempts > 20) {
+                    clearInterval(checkInterval);
+                    showCustomAlert("Ошибка: Не удалось загрузить данные курса. Проверьте консоль браузера.", "Сбой загрузки");
+                }
+                attempts++;
+            }, 100);
+        });
+
+        // ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК
+        function switchView(viewName) {
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.classList.remove('text-white', 'bg-zinc-900');
+                btn.classList.add('text-zinc-400');
+            });
+
+            const targetSec = document.getElementById(`section-${viewName}`);
+            const targetBtn = document.getElementById(`nav-${viewName}`);
+
+            if (targetSec && targetBtn) {
+                targetSec.classList.remove('hidden');
+                targetBtn.classList.remove('text-zinc-400');
+                targetBtn.classList.add('text-white', 'bg-zinc-900');
+            }
+
+            if (viewName === 'lesson') {
+                loadLesson(currentLessonDay);
+            } else if (viewName === 'review') {
+                startReviewSession();
+            } else if (viewName === 'stats') {
+                renderFullStatistics();
+            }
+        }
+
+        // ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ПРОГРЕССА
+        function updateProgressUI() {
+            const total = window.TOTAL_LESSONS || 105;
+            const progress = Math.round((completedLessons.length / total) * 100);
+
+            const progressBar = document.getElementById("progressBar");
+            const progressText = document.getElementById("progressText");
+            const todayLesson = document.getElementById("todayLesson");
+
+            if (progressBar) {
+                progressBar.style.width = progress + "%";
+            }
+            if (progressText) progressText.textContent = progress + "% пройденного материала";
+
+            if (todayLesson) {
+                let nextDay = completedLessons.length + 1;
+                if (nextDay > total) {
+                    todayLesson.textContent = "Поздравляем! Курс HSK 3 успешно завершён.";
+                } else {
+                    const dayKey = `day${nextDay}`;
+                    if (window.data && window.data[dayKey]) {
+                        todayLesson.textContent = `Рекомендуется сегодня: День ${nextDay} — ${window.data[dayKey].title}`;
+                    } else {
+                        todayLesson.textContent = `Рекомендуется сегодня: День ${nextDay}`;
+                    }
+                    currentLessonDay = nextDay;
+                }
+            }
+        }
+
+        // СЕТКА ДНЕЙ КУРСА
+        function renderCourseMap() {
+            const grid = document.getElementById("courseMapGrid");
+            if (!grid) return;
+            grid.innerHTML = "";
+            
+            const total = window.TOTAL_LESSONS || 105;
+            for (let i = 1; i <= total; i++) {
+                const cell = document.createElement("button");
+                const isCompleted = completedLessons.includes(i);
+                
+                cell.className = `p-3 text-center text-xs font-bold rounded-xl border transition-all flex flex-col items-center justify-center gap-1 ${
+                    isCompleted 
+                    ? 'bg-emerald-950/40 border-emerald-500 text-emerald-400 shadow-lg shadow-emerald-500/10' 
+                    : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                }`;
+                
+                cell.innerHTML = `
+                    <span>День ${i}</span>
+                    <span class="text-[9px] font-medium">${isCompleted ? '✓ Готово' : 'В планах'}</span>
+                `;
+                cell.onclick = () => {
+                    currentLessonDay = i;
+                    switchView('lesson');
+                };
+                grid.appendChild(cell);
+            }
+        }
+
+        function openLesson() {
+            switchView('lesson');
+        }
+
+        function resetProgress() {
+            showCustomConfirm("Вы действительно хотите полностью стереть всю локальную историю обучения, прогресс тестов и серии дней?", (confirmed) => {
+                if (confirmed) {
+                    localStorage.clear();
+                    completedLessons = [];
+                    masteryPool = [];
+                    currentLessonDay = 1;
+                    updateProgressUI();
+                    renderCourseMap();
+                    switchView('dashboard');
+                }
+            });
+        }
+
+        // ==========================================
+        // ЛОГИКА КАБИНЕТА УРОКА
+        // ==========================================
+        function loadLesson(day) {
+            currentLessonDay = day;
+            const lesson = window.data[`day${day}`];
+            if (!lesson) return;
+
+            // Сброс чек-листа готовности
+            lessonReadConfirmed = false;
+            lessonWritingConfirmed = false;
+            lessonPuzzleConfirmed = false;
+
+            // Если в уроке нет тренировочных активностей, автоматически засчитываем их
+            if (!lesson.words || lesson.words.length === 0) {
+                lessonReadConfirmed = true;
+                lessonWritingConfirmed = true;
+            }
+            if (!lesson.puzzle) {
+                lessonPuzzleConfirmed = true;
+            }
+            updateChecklistUI();
+
+            const titleNav = document.getElementById("lessonNavTitle");
+            if (titleNav) titleNav.textContent = `День ${day} — ${lesson.title}`;
+
+            const prevBtn = document.getElementById("prevLessonBtn");
+            const nextBtn = document.getElementById("nextLessonBtn");
+            if (prevBtn) prevBtn.disabled = (day === 1);
+            if (nextBtn) nextBtn.disabled = (day === (window.TOTAL_LESSONS || 105));
+
+            // Рендер новых слов
+            const wordsContainer = document.getElementById("wordsContainer");
+            if (wordsContainer && lesson.words) {
+                wordsContainer.innerHTML = lesson.words.map(w => `
+                    <div class="bg-zinc-950 border border-zinc-855 rounded-xl p-4 flex flex-col gap-1">
+                        <div class="text-3xl font-bold text-white tracking-wide">${w.hanzi}</div>
+                        <div class="pinyin-text text-sm font-semibold text-amber-400">${w.pinyin}</div>
+                        <div class="text-sm text-zinc-300">${w.translation}</div>
+                        ${w.examples && w.examples.length > 0 && w.examples[0] !== "..." ? `<p class="text-xs text-zinc-500 italic mt-1 border-t border-zinc-900 pt-1"><b>Пример:</b> ${w.examples.join(' ')}</p>` : ''}
+                    </div>
+                `).join('');
+            }
+
+            // Рендер примеров
+            const phrasesCard = document.getElementById("phrasesCard");
+            const phrasesContainer = document.getElementById("phrasesContainer");
+            if (phrasesCard && phrasesContainer) {
+                if (lesson.phrases && lesson.phrases.length > 0) {
+                    phrasesCard.classList.remove('hidden');
+                    phrasesContainer.innerHTML = lesson.phrases.map(p => `
+                        <div class="bg-zinc-950 border border-zinc-855 p-4 rounded-xl">
+                            <div class="text-xl font-bold text-white">${p.chinese}</div>
+                            <div class="pinyin-text text-sm font-semibold text-amber-400">${p.pinyin}</div>
+                            <div class="text-sm text-zinc-400 mt-0.5">${p.translation}</div>
+                        </div>
+                    `).join('');
+                } else {
+                    phrasesCard.classList.add('hidden');
+                }
+            }
+
+            // Рендер диалогов
+            const dialogCard = document.getElementById("dialogCard");
+            const dialogContent = document.getElementById("dialogContent");
+            if (dialogCard && dialogContent) {
+                if (lesson.dialog && lesson.dialog.length > 0) {
+                    dialogCard.classList.remove('hidden');
+                    dialogContent.innerHTML = lesson.dialog.map(d => `
+                        <div class="border-l-4 border-emerald-500 pl-4 py-1">
+                            <span class="font-bold text-amber-400 text-xs uppercase">${d.speaker}:</span>
+                            <span class="text-base font-bold text-white ml-2">${d.chinese}</span>
+                            <div class="pinyin-text text-xs text-zinc-400 font-semibold mt-0.5">${d.pinyin}</div>
+                            <div class="text-xs text-zinc-500 italic mt-0.5">${d.translation}</div>
+                        </div>
+                    `).join('');
+                } else {
+                    dialogCard.classList.add('hidden');
+                }
+            }
+
+            // Рендер грамматики
+            const grammarCard = document.getElementById("grammarCard");
+            const grammarContent = document.getElementById("grammarContent");
+            if (grammarCard && grammarContent) {
+                if (lesson.grammar) {
+                    grammarCard.classList.remove('hidden');
+                    grammarContent.innerHTML = `
+                        <h3 class="text-amber-400 font-bold text-base mb-1">${lesson.grammar.title}</h3>
+                        <p class="text-zinc-300 text-sm leading-relaxed mb-3">${lesson.grammar.explanation}</p>
+                        ${lesson.grammar.examples ? `
+                            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-855">
+                                <span class="text-[10px] font-bold text-zinc-500 uppercase">Примеры использования</span>
+                                <ul class="list-disc pl-5 text-xs text-zinc-300 mt-1 space-y-1">
+                                    ${lesson.grammar.examples.map(ex => `<li>${ex}</li>`).join('')}
+                                </ul>
+                            </div>
+                        ` : ''}
+                    `;
+                } else {
+                    grammarCard.classList.add('hidden');
+                }
+            }
+
+            // Рендер связного итогового текста (каждые 7 дней)
+            const textCard = document.getElementById("textCard");
+            const textContent = document.getElementById("textContent");
+            if (textCard && textContent) {
+                if (lesson.text) {
+                    textCard.classList.remove('hidden');
+                    textContent.innerHTML = `
+                        <div class="text-2xl font-bold text-white leading-relaxed tracking-wide select-all text-center md:text-left">${lesson.text.chinese}</div>
+                        <div class="pinyin-text text-sm font-semibold text-amber-400 leading-relaxed mt-2 text-center md:text-left">${lesson.text.pinyin}</div>
+                        <div class="text-sm text-zinc-400 italic border-t border-zinc-900 pt-3 mt-3 leading-relaxed">${lesson.text.translation}</div>
+                    `;
+                } else {
+                    textCard.classList.add('hidden');
+                }
+            }
+
+            // Инициализация упражнений
+            initWritingEngine(lesson);
+            initPuzzleEngine(lesson);
+        }
+
+        window.goPrev = function() {
+            if (currentLessonDay > 1) {
+                loadLesson(currentLessonDay - 1);
+            }
+        };
+
+        window.goNext = function() {
+            if (currentLessonDay < (window.TOTAL_LESSONS || 105)) {
+                loadLesson(currentLessonDay + 1);
+            }
+        };
+
+        window.toggleSectionPinyin = function(cardId, btn) {
+            const card = document.getElementById(cardId);
+            if (card) {
+                card.classList.toggle("hide-pinyin");
+                const isHidden = card.classList.contains("hide-pinyin");
+                btn.textContent = isHidden ? "👁️ Показать Пиньинь" : "🙈 Скрыть Пиньинь";
+            }
+        };
+
+        function confirmWordsRead() {
+            lessonReadConfirmed = true;
+            updateChecklistUI();
+            showCustomAlert("Вы ознакомились со словами урока! Шаг 1 выполнен.", "Успешно");
+        }
+
+        function updateChecklistUI() {
+            document.getElementById("chk-read").checked = lessonReadConfirmed;
+            document.getElementById("chk-writing").checked = lessonWritingConfirmed;
+            document.getElementById("chk-puzzle").checked = lessonPuzzleConfirmed;
+
+            const finishBtn = document.getElementById("finishLessonBtn");
+            if (lessonReadConfirmed && lessonWritingConfirmed && lessonPuzzleConfirmed) {
+                finishBtn.removeAttribute("disabled");
+            } else {
+                finishBtn.setAttribute("disabled", "true");
+            }
+        }
+
+        // ==========================================
+        // ДВИЖОК КАЛЛИГРАФИИ С АНИМАЦИЕЙ (ТЕТРАДЬ ТИАНДЗИГЕ)
+        // ==========================================
+        function initWritingEngine(lesson) {
+            if (!lesson || !lesson.words || lesson.words.length === 0) {
+                const writingSec = document.getElementById("writingSection");
+                if (writingSec) writingSec.classList.add("hidden");
+                lessonWritingConfirmed = true; 
+                return;
+            }
+            
+            currentLessonWordIndex = 0;
+            currentRepetition = 1;
+
+            const writingSec = document.getElementById("writingSection");
+            if (writingSec) writingSec.classList.remove("hidden");
+
+            setupWritingButtons();
+            drawCurrentWord();
+        }
+
+        window.setRepetitions = function(count, btn) {
+            repetitionsTarget = count;
+            currentRepetition = 1;
+            document.querySelectorAll(".rep-btn").forEach(b => {
+                b.classList.remove("active", "bg-amber-400", "text-zinc-950");
+                b.classList.add("bg-zinc-800", "text-zinc-300");
+            });
+            if (btn) {
+                btn.classList.add("active", "bg-amber-400", "text-zinc-950");
+                btn.classList.remove("bg-zinc-800", "text-zinc-300");
+            }
+            drawCurrentWord();
+        };
+
+        function setupWritingButtons() {
+            const btnOutline = document.getElementById("toggleOutlineBtn");
+            if (btnOutline) {
+                btnOutline.onclick = () => {
+                    showOutline = !showOutline;
+                    btnOutline.textContent = showOutline ? "🙈 Скрыть контур" : "👁️ Показать контур";
+                    if (writersList.length > 0) {
+                        writersList.forEach(w => {
+                            if (showOutline) w.showOutline();
+                            else w.hideOutline();
+                        });
+                    }
+                };
+            }
+
+            const btnAnimate = document.getElementById("animateCharBtn");
+            if (btnAnimate) {
+                btnAnimate.onclick = () => {
+                    if (writersList.length > 0 && activeCharIndex < writersList.length) {
+                        writersList[activeCharIndex].animateCharacter();
+                    }
+                };
+            }
+        }
+
+        // Кнопка возврата к предыдущему иероглифу/слову
+        window.goToPrevWord = function() {
+            if (currentLessonWordIndex > 0) {
+                currentLessonWordIndex--;
+                currentRepetition = 1;
+                drawCurrentWord();
+            } else {
+                showCustomAlert("Это самое первое слово в уроке!", "Внимание");
+            }
+        };
+
+        function drawCurrentWord() {
+            const lesson = window.data[`day${currentLessonDay}`];
+            if (!lesson || !lesson.words || lesson.words.length === 0) return;
+
+            if (currentLessonWordIndex >= lesson.words.length) {
+                lessonWritingConfirmed = true;
+                updateChecklistUI();
+                showCustomAlert("Великолепно! Все слова урока полностью отработаны в каллиграфии!", "Задание выполнено");
+                return;
+            }
+
+            const wordObj = lesson.words[currentLessonWordIndex];
+            const hanziString = wordObj.hanzi;
+            
+            // Фильтруем китайские иероглифы
+            const chars = [];
+            for (let char of hanziString) {
+                if (/[\u4e00-\u9fa5]/.test(char)) {
+                    chars.push(char);
+                }
+            }
+
+            const targetEl = document.getElementById("targetChar");
+            const progressEl = document.getElementById("charProgress");
+            const targetMetaEl = document.getElementById("targetMeta");
+
+            // ИЗМЕНЕНИЕ ПО ЗАПРОСУ: вместо иероглифа пишем Пиньинь
+            if (targetEl) targetEl.textContent = wordObj.pinyin;
+            if (progressEl) progressEl.textContent = `Повторение: ${currentRepetition} из ${repetitionsTarget}`;
+            if (targetMetaEl) targetMetaEl.textContent = `Слово ${currentLessonWordIndex + 1} из ${lesson.words.length}: ${wordObj.translation}`;
+
+            const container = document.getElementById("character-target");
+            if (!container) return;
+            container.innerHTML = "";
+
+            // Обертка для сеток с горизонтальной прокруткой, если слово очень длинное
+            const gridWrapper = document.createElement("div");
+            gridWrapper.className = "flex flex-row flex-wrap gap-6 justify-center items-center py-4 w-full";
+            container.appendChild(gridWrapper);
+
+            writersList = [];
+            activeCharIndex = 0;
+
+            chars.forEach((char, idx) => {
+                const square = document.createElement("div");
+                square.id = `lesson-square-${idx}`;
+                // Класс tianzige-grid воссоздает тетрадный вид из image_1e4ad6.png
+                square.className = "tianzige-grid flex items-center justify-center relative";
+                if (idx === 0) square.classList.add("active-char");
+
+                const writerTarget = document.createElement("div");
+                writerTarget.id = `lesson-writer-${idx}`;
+                writerTarget.className = "w-[170px] h-[170px] z-10"; // Холст чуть меньше рамки 180px
+                square.appendChild(writerTarget);
+                gridWrapper.appendChild(square);
+
+                if (window.HanziWriter) {
+                    try {
+                        const writer = HanziWriter.create(writerTarget.id, char, {
+                            width: 170,
+                            height: 170,
+                            showCharacter: false,
+                            showOutline: showOutline,
+                            padding: 10,
+                            strokeColor: '#fbbf24', // Янтарный контур черт
+                            outlineColor: '#e4e4e7', // Светло-серый контур иероглифа
+                            drawingColor: '#10b981', // Изумрудная линия рисования
+                            highlightColor: '#10b981'
+                        });
+                        writersList.push(writer);
+                    } catch (e) {
+                        console.error("Ошибка инициализации HanziWriter", e);
+                    }
+                }
+            });
+
+            startSequentialLessonQuiz(chars);
+        }
+
+        function startSequentialLessonQuiz(chars) {
+            if (writersList.length === 0) return;
+
+            // Синхронизируем видимость контура
+            writersList.forEach(w => {
+                if (showOutline) w.showOutline();
+                else w.hideOutline();
+            });
+
+            function quizChar(idx) {
+                if (idx >= writersList.length) {
+                    // Все символы слова успешно написаны один раз
+                    currentRepetition++;
+                    if (currentRepetition > repetitionsTarget) {
+                        currentRepetition = 1;
+                        currentLessonWordIndex++;
+                    }
+                    setTimeout(() => {
+                        drawCurrentWord();
+                    }, 600);
+                    return;
+                }
+
+                // Визуальная подсветка активного и завершенных квадратов
+                for (let i = 0; i < writersList.length; i++) {
+                    const sq = document.getElementById(`lesson-square-${i}`);
+                    if (sq) {
+                        sq.classList.remove("active-char", "completed-char");
+                        if (i === idx) sq.classList.add("active-char");
+                        else if (i < idx) sq.classList.add("completed-char");
+                    }
+                }
+
+                activeCharIndex = idx;
+                writersList[idx].quiz({
+                    onComplete: function() {
+                        const sq = document.getElementById(`lesson-square-${idx}`);
+                        if (sq) {
+                            sq.classList.remove("active-char");
+                            sq.classList.add("completed-char");
+                        }
+                        quizChar(idx + 1);
+                    }
+                });
+            }
+
+            quizChar(activeCharIndex);
+        }
+
+        // ==========================================
+        // КОНСТРУКТОР ПРЕДЛОЖЕНИЙ
+        // ==========================================
+        function initPuzzleEngine(lesson) {
+            const puzzleSec = document.getElementById("puzzleSection");
+            if (!lesson || !lesson.puzzle) {
+                if (puzzleSec) puzzleSec.classList.add("hidden");
+                lessonPuzzleConfirmed = true;
+                return;
+            } else {
+                if (puzzleSec) puzzleSec.classList.remove("hidden");
+            }
+
+            activePuzzles = [lesson.puzzle];
+            currentPuzzleIndex = 0;
+            selectedBlocks = [];
+
+            loadPuzzleQuestion();
+
+            const resetBtn = document.getElementById("resetPuzzleBtn");
+            if (resetBtn) {
+                resetBtn.onclick = () => {
+                    selectedBlocks = [];
+                    renderPuzzle();
+                };
+            }
+
+            const checkBtn = document.getElementById("checkPuzzleBtn");
+            if (checkBtn) {
+                checkBtn.onclick = checkPuzzleAnswer;
+            }
+        }
+
+        function loadPuzzleQuestion() {
+            selectedBlocks = [];
+            const puzzle = activePuzzles[currentPuzzleIndex];
+            
+            const taskEl = document.getElementById("puzzleTask");
+            if (taskEl) taskEl.textContent = puzzle.russian;
+
+            const progressEl = document.getElementById("puzzleProgress");
+            if (progressEl) progressEl.textContent = `Фраза ${currentPuzzleIndex + 1} из ${activePuzzles.length}`;
+
+            renderPuzzle();
+        }
+
+        function renderPuzzle() {
+            const slotsContainer = document.getElementById("puzzleSlots");
+            const poolContainer = document.getElementById("wordPool");
+            const feedbackEl = document.getElementById("puzzleFeedback");
+
+            if (feedbackEl) feedbackEl.textContent = "";
+
+            if (slotsContainer) {
+                slotsContainer.innerHTML = "";
+                selectedBlocks.forEach((block, idx) => {
+                    const el = document.createElement("button");
+                    el.className = "word-block bg-zinc-800 text-white border border-zinc-700 px-3 py-1.5 rounded-xl font-medium text-sm transition";
+                    el.textContent = block;
+                    el.onclick = () => {
+                        selectedBlocks.splice(idx, 1);
+                        renderPuzzle();
+                    };
+                    slotsContainer.appendChild(el);
+                });
+            }
+
+            if (poolContainer) {
+                poolContainer.innerHTML = "";
+                const puzzle = activePuzzles[currentPuzzleIndex];
+                puzzle.blocks.forEach((block) => {
+                    const countInPool = puzzle.blocks.filter(b => b === block).length;
+                    const countInSlots = selectedBlocks.filter(b => b === block).length;
+
+                    const el = document.createElement("button");
+                    el.className = "word-block bg-zinc-900 hover:bg-zinc-850 text-white border border-zinc-800 px-3 py-1.5 rounded-xl font-medium text-sm transition active:scale-95";
+                    el.textContent = block;
+
+                    if (countInSlots >= countInPool) {
+                        el.classList.add("opacity-20", "pointer-events-none");
+                    } else {
+                        el.onclick = () => {
+                            selectedBlocks.push(block);
+                            renderPuzzle();
+                        };
+                    }
+                    poolContainer.appendChild(el);
+                });
+            }
+        }
+
+        function checkPuzzleAnswer() {
+            const feedbackEl = document.getElementById("puzzleFeedback");
+            const puzzle = activePuzzles[currentPuzzleIndex];
+            if (!feedbackEl || !puzzle) return;
+
+            const isCorrect = selectedBlocks.length === puzzle.correctOrder.length &&
+                selectedBlocks.every((val, idx) => val === puzzle.correctOrder[idx]);
+
+            if (isCorrect) {
+                feedbackEl.textContent = "🎉 Правильный перевод!";
+                feedbackEl.className = "mt-3 text-center font-bold text-sm text-emerald-400";
+
+                setTimeout(() => {
+                    currentPuzzleIndex++;
+                    if (currentPuzzleIndex < activePuzzles.length) {
+                        loadPuzzleQuestion();
+                    } else {
+                        lessonPuzzleConfirmed = true;
+                        updateChecklistUI();
+                        feedbackEl.textContent = "🏆 Поздравляем! Предложение успешно собрано!";
+                    }
+                }, 1500);
+            } else {
+                feedbackEl.textContent = "❌ Неверно. Проверьте правильность построения.";
+                feedbackEl.className = "mt-3 text-center font-bold text-sm text-rose-400";
+            }
+        }
+
+        // СОХРАНЕНИЕ ПРОГРЕССА ПО УРОКУ
+        function saveLessonProgress() {
+            if (!lessonReadConfirmed || !lessonWritingConfirmed || !lessonPuzzleConfirmed) {
+                showCustomAlert("Необходимо выполнить все задания из чек-листа готовности урока.", "Завершите урок");
+                return;
+            }
+
+            if (!completedLessons.includes(currentLessonDay)) {
+                completedLessons.push(currentLessonDay);
+                localStorage.setItem("completedLessons", JSON.stringify(completedLessons));
+            }
+
+            // Добавляем слова в masteryPool
+            const lesson = window.data[`day${currentLessonDay}`];
+            if (lesson && lesson.words) {
+                lesson.words.forEach(word => {
+                    if (!masteryPool.some(w => w.hanzi === word.hanzi)) {
+                        masteryPool.push(word);
+                    }
+                });
+            }
+            localStorage.setItem("masteryPool", JSON.stringify(masteryPool));
+            localStorage.setItem("learnedWords", masteryPool.length);
+
+            // Обновляем серию (стрик)
+            let streak = Number(localStorage.getItem("streak")) || 0;
+            localStorage.setItem("streak", streak + 1);
+
+            showCustomAlert(`Поздравляем! День ${currentLessonDay} зафиксирован в статистике обучения.`, "Прогресс сохранен");
+            updateProgressUI();
+            renderCourseMap();
+            switchView('dashboard');
+        }
+
+        // ==========================================
+        // ИНТЕРВАЛЬНОЕ ПОВТОРЕНИЕ
+        // ==========================================
+        function startReviewSession() {
+            reviewCards = [];
+            currentReviewIndex = 0;
+            reviewKnownCount = 0;
+            reviewWrongCount = 0;
+
+            if (completedLessons.length > 0) {
+                completedLessons.forEach(day => {
+                    const lesson = window.data[`day${day}`];
+                    if (lesson && lesson.words) {
+                        lesson.words.forEach(word => {
+                            if (!reviewCards.some(w => w.hanzi === word.hanzi)) {
+                                reviewCards.push(word);
+                            }
+                        });
+                    }
+                });
+            } else {
+                reviewCards = [...window.data["day1"].words];
+            }
+
+            reviewCards.sort(() => Math.random() - 0.5);
+            updateReviewStatsUI();
+            showReviewCard();
+        }
+
+        function showReviewCard() {
+            const front = document.getElementById("cardFront");
+            const back = document.getElementById("cardBack");
+
+            if (reviewCards.length === 0 || currentReviewIndex >= reviewCards.length) {
+                finishReviewSession();
+                return;
+            }
+
+            const wordObj = reviewCards[currentReviewIndex];
+            if (front && back) {
+                front.textContent = wordObj.hanzi;
+                back.classList.add('hidden');
+            }
+        }
+
+        window.showAnswer = function() {
+            if (currentReviewIndex >= reviewCards.length) return;
+            const back = document.getElementById("cardBack");
+            const wordObj = reviewCards[currentReviewIndex];
+
+            if (back) {
+                back.classList.remove('hidden');
+                back.innerHTML = `
+                    <div class="pinyin-text text-2xl font-bold text-amber-400">${wordObj.pinyin}</div>
+                    <div class="translation-text text-lg text-zinc-300 mt-2">${wordObj.translation}</div>
+                `;
+            }
+        };
+
+        window.knowWord = function() {
+            if (currentReviewIndex >= reviewCards.length) return;
+            reviewKnownCount++;
+            currentReviewIndex++;
+            updateReviewStatsUI();
+            showReviewCard();
+        };
+
+        window.dontKnowWord = function() {
+            if (currentReviewIndex >= reviewCards.length) return;
+            reviewWrongCount++;
+            const currentObj = reviewCards[currentReviewIndex];
+            reviewCards.push(currentObj); // Отправляем в конец
+            currentReviewIndex++;
+            updateReviewStatsUI();
+            showReviewCard();
+        };
+
+        function updateReviewStatsUI() {
+            document.getElementById("knownCount").textContent = reviewKnownCount;
+            document.getElementById("wrongCount").textContent = reviewWrongCount;
+        }
+
+        function finishReviewSession() {
+            const cardArea = document.getElementById("flashcard");
+            if (cardArea) {
+                cardArea.innerHTML = `
+                    <div class="text-center py-6">
+                        <span class="text-5xl">🏆</span>
+                        <h3 class="text-white font-bold text-lg mt-4">Сессия умного повторения завершена!</h3>
+                        <p class="text-zinc-500 text-xs mt-1">Ошибочные слова отработаны повторно для активации памяти.</p>
+                        <button class="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-6 py-2.5 rounded-xl transition text-xs mt-4" onclick="startReviewSession()">Начать заново</button>
+                    </div>
+                `;
+            }
+        }
+
+        // ==========================================
+        // СИСТЕМА ТЕСТИРОВАНИЯ
+        // ==========================================
+        function saveTestResult(percent) {
+            let count = Number(localStorage.getItem("testsCompleted")) || 0;
+            let avg = Number(localStorage.getItem("averageScore")) || 0;
+
+            let totalPoints = avg * count;
+            count++;
+            let newAvg = Math.round((totalPoints + percent) / count);
+
+            localStorage.setItem("testsCompleted", count);
+            localStorage.setItem("averageScore", newAvg);
+        }
+
+        window.startVocabularyTest = function() {
+            testMode = "vocabulary";
+            testScore = 0;
+            testQuestionIndex = 0;
+
+            let words = [];
+            completedLessons.forEach(day => {
+                const lesson = window.data[`day${day}`];
+                if (lesson && lesson.words) words.push(...lesson.words);
+            });
+            if (words.length === 0) words = [...window.data["day1"].words];
+
+            testPool = [...words].sort(() => Math.random() - 0.5).slice(0, TEST_LIMIT);
+            renderTestQuestion();
+        };
+
+        window.startPinyinTest = function() {
+            testMode = "pinyin";
+            testScore = 0;
+            testQuestionIndex = 0;
+
+            let words = [];
+            completedLessons.forEach(day => {
+                const lesson = window.data[`day${day}`];
+                if (lesson && lesson.words) words.push(...lesson.words);
+            });
+            if (words.length === 0) words = [...window.data["day1"].words];
+
+            testPool = [...words].sort(() => Math.random() - 0.5).slice(0, TEST_LIMIT);
+            renderTestQuestion();
+        };
+
+        function renderTestQuestion() {
+            const container = document.getElementById("testContainer");
+            if (!container || testPool.length === 0) return;
+
+            if (testQuestionIndex >= testPool.length) {
+                endTestSession();
+                return;
+            }
+
+            const word = testPool[testQuestionIndex];
+
+            if (testMode === "vocabulary") {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center">
+                        <span class="text-zinc-500 text-xs">Вопрос ${testQuestionIndex + 1} из ${testPool.length}</span>
+                        <h2 class="text-4xl font-extrabold text-white mt-4 mb-6">${word.hanzi}</h2>
+                        <input type="text" id="testAnswer" placeholder="Введите перевод на русский" class="bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-center text-white w-full max-w-xs focus:outline-none focus:border-amber-500 mb-4" />
+                        <button class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-3 rounded-xl transition shadow-lg shadow-emerald-500/20" onclick="submitTestAnswer('${word.translation}')">Проверить</button>
+                    </div>
+                `;
+            } else if (testMode === "pinyin") {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center">
+                        <span class="text-zinc-500 text-xs">Вопрос ${testQuestionIndex + 1} из ${testPool.length}</span>
+                        <h2 class="text-4xl font-extrabold text-white mt-4 mb-6">${word.hanzi}</h2>
+                        <input type="text" id="testAnswer" placeholder="Пиньинь (например: nǐ hǎo)" class="bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-center text-white w-full max-w-xs focus:outline-none focus:border-amber-500 mb-4" />
+                        <button class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-3 rounded-xl transition shadow-lg shadow-emerald-500/20" onclick="submitTestAnswer('${word.pinyin}')">Проверить</button>
+                    </div>
+                `;
+            }
+        }
+
+        window.submitTestAnswer = function(correct) {
+            const input = document.getElementById("testAnswer");
+            if (!input) return;
+
+            const userVal = input.value.trim().toLowerCase();
+            const correctVal = correct.toLowerCase();
+
+            if (userVal === correctVal || correctVal.includes(userVal) && userVal.length > 2) {
+                testScore++;
+                showCustomAlert("Абсолютно верно! 🌟", "Правильно!");
+            } else {
+                showCustomAlert(`Неверно. Правильный вариант: ${correct}`, "Ошибка");
+            }
+
+            testQuestionIndex++;
+            renderTestQuestion();
+        };
+
+        window.startGrammarTest = function() {
+            const container = document.getElementById("testContainer");
+            if (!container) return;
+
+            container.innerHTML = `
+                <div class="flex flex-col items-center">
+                    <h3 class="text-amber-400 font-bold text-sm">Грамматический тест</h3>
+                    <p class="text-zinc-400 text-xs mt-1">Опишите назначение связки:</p>
+                    <h2 class="text-2xl font-bold text-white my-4">因为...所以...</h2>
+                    <textarea id="grammarAnswer" rows="3" class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-white w-full max-w-sm focus:outline-none focus:border-amber-500 mb-4" placeholder="Ваш ответ..."></textarea>
+                    <button class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-2.5 rounded-xl transition" onclick="checkGrammarTest()">Сверить с эталоном</button>
+                </div>
+            `;
+        };
+
+        window.checkGrammarTest = function() {
+            showCustomAlert("Эталонный ответ:\n\nПоскольку '因为 (yīnwèi)' выражает причину, а '所以 (suǒyǐ)' следствие. Конструкция переводится как: 'Поскольку... поэтому...'", "Грамматический стандарт");
+            saveTestResult(100);
+            const container = document.getElementById("testContainer");
+            if (container) container.innerHTML = "<h3 class='text-emerald-400 font-bold text-sm'>Результат зачтен!</h3>";
+        };
+
+        window.startReadingTest = function() {
+            const container = document.getElementById("testContainer");
+            if (!container) return;
+
+            container.innerHTML = `
+                <div class="flex flex-col items-center">
+                    <div class="bg-zinc-950 border border-zinc-855 p-4 rounded-xl text-center text-sm text-zinc-300 leading-relaxed mb-4">
+                        我叫阿力。我是学生。我每天学习汉语。
+                    </div>
+                    <p class="text-zinc-400 text-xs mb-2">Кто каждый день изучает китайский язык?</p>
+                    <input type="text" id="readingAnswer" placeholder="Имя на русском" class="bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-center text-white w-full max-w-xs focus:outline-none focus:border-amber-500 mb-4" />
+                    <button class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-2.5 rounded-xl transition" onclick="checkReadingTest()">Ответить</button>
+                </div>
+            `;
+        };
+
+        window.checkReadingTest = function() {
+            const input = document.getElementById("readingAnswer");
+            if (!input) return;
+
+            const val = input.value.trim().toLowerCase();
+            if (val.includes("али") || val.includes("阿力")) {
+                showCustomAlert("Идеально! Правильный ответ: Али.", "Отлично");
+                saveTestResult(100);
+            } else {
+                showCustomAlert("Неверно. Правильный ответ: Али (阿力).", "Неверно");
+                saveTestResult(0);
+            }
+            const container = document.getElementById("testContainer");
+            if (container) container.innerHTML = "<h3 class='text-emerald-400 font-bold text-sm'>Тест завершен.</h3>";
+        };
+
+        function endTestSession() {
+            const container = document.getElementById("testContainer");
+            if (!container) return;
+
+            const percent = Math.round((testScore / testPool.length) * 100);
+            saveTestResult(percent);
+
+            container.innerHTML = `
+                <div class="text-center">
+                    <span class="text-5xl">🏆</span>
+                    <h3 class="text-emerald-400 font-bold text-lg mt-4">Тестирование успешно пройдено!</h3>
+                    <p class="text-sm text-zinc-300 mt-1">Результат: ${testScore} из ${testPool.length} (${percent}%)</p>
+                    <button class="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-6 py-2.5 rounded-xl transition text-xs mt-4" onclick="switchView('dashboard')">На главную</button>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // ПОЛНАЯ СТАТИСТИКА И ПРОГНОЗ
+        // ==========================================
+        function renderFullStatistics() {
+            const total = window.TOTAL_LESSONS || 105;
+            const progress = Math.round((completedLessons.length / total) * 100);
+
+            const pb = document.getElementById("statsProgressBar");
+            const pt = document.getElementById("statsProgressText");
+            const clc = document.getElementById("completedLessonsCount");
+            const rl = document.getElementById("remainingLessons");
+            const lwc = document.getElementById("learnedWordsCount");
+            const tc = document.getElementById("testsCompleted");
+            const as = document.getElementById("averageScore");
+            const streakCount = document.getElementById("streakCount");
+
+            if (pb) pb.style.width = progress + "%";
+            if (pt) pt.textContent = progress + "%";
+            if (clc) clc.textContent = completedLessons.length;
+            if (rl) rl.textContent = total - completedLessons.length;
+            if (lwc) lwc.textContent = masteryPool.length || Number(localStorage.getItem("learnedWords")) || 0;
+
+            const testsCount = Number(localStorage.getItem("testsCompleted")) || 0;
+            const avgScore = Number(localStorage.getItem("averageScore")) || 0;
+            const streak = Number(localStorage.getItem("streak")) || 0;
+
+            if (tc) tc.textContent = testsCount;
+            if (as) as.textContent = avgScore + "%";
+            if (streakCount) streakCount.textContent = streak + " дней";
+
+            const predEl = document.getElementById("examPrediction");
+            if (predEl) {
+                if (progress >= 90 && avgScore >= 80) {
+                    predEl.textContent = "Превосходный уровень! Вы полностью готовы к успешной сдаче экзамена HSK 3.";
+                } else if (progress >= 60) {
+                    predEl.textContent = "Отличная динамика! Закрепите навыки написания сложных иероглифов в тренажёре.";
+                } else {
+                    predEl.textContent = "Вы в начале пути. Старайтесь проходить хотя бы по одному уроку каждый день для устойчивого прогресса.";
+                }
+            }
+        }
+
+        // ==========================================
+        // ТРЕНАЖЁР: ПИСЬМО ПО ПАМЯТИ (ПРОПИСИ TIANZIGE)
+        // ==========================================
+        let trainerShowOutline = false; // По умолчанию скрыто для усложнения
+        let trainerWritersList = [];
+        let activeTrainerCharIndex = 0;
+
+        window.startNewTrainerSession = function() {
+            let pool = [...masteryPool];
+            if (pool.length === 0) {
+                pool = [...window.data["day1"].words];
+            }
+
+            trainerCards = [...pool].sort(() => Math.random() - 0.5).slice(0, 5);
+            currentTrainerCardIndex = 0;
+
+            const wrapper = document.getElementById("trainer-ui-wrapper");
+            if (wrapper) {
+                wrapper.style.display = "flex";
+            }
+
+            loadTrainerCard();
+        };
+
+        function loadTrainerCard() {
+            if (currentTrainerCardIndex >= trainerCards.length) {
+                finishTrainerSession();
+                return;
+            }
+
+            const item = trainerCards[currentTrainerCardIndex];
+            const wordHanzi = item.hanzi;
+
+            // Выделяем иероглифы
+            const chars = [];
+            for (let char of wordHanzi) {
+                if (/[\u4e00-\u9fa5]/.test(char)) {
+                    chars.push(char);
+                }
+            }
+
+            const trainerUi = document.getElementById("trainer-ui");
+            if (!trainerUi) return;
+
+            trainerUi.innerHTML = `
+                <div class="flex flex-col items-center gap-6">
+                    <div class="w-full text-center">
+                        <span class="text-zinc-500 text-xs">Карточка ${currentTrainerCardIndex + 1} из ${trainerCards.length}</span>
+                        <h3 class="text-3xl font-extrabold text-emerald-400 mt-1 uppercase tracking-wide">${item.translation}</h3>
+                        <p class="text-base text-amber-400 font-semibold mt-1">[ ${item.pinyin} ]</p>
+                    </div>
+
+                    <div class="bg-zinc-950 p-6 border border-zinc-800 rounded-2xl text-center w-full shadow-inner flex flex-col items-center">
+                        <p class="text-zinc-400 text-xs mb-3">Напишите слово целиком (посимвольно в квадратах тетради):</p>
+                        
+                        <!-- Адаптивная сетка Tianzige, регулируемая в зависимости от количества иероглифов -->
+                        <div id="trainer-grids-container" class="flex flex-row flex-wrap gap-4 justify-center items-center py-2 w-full overflow-x-auto">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 w-full">
+                        <button class="bg-zinc-800 hover:bg-zinc-750 text-white font-semibold text-xs px-4 py-3 rounded-xl transition flex-grow" onclick="toggleTrainerOutline()">👁️ Показать/Скрыть контур</button>
+                        <button class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs px-4 py-3 rounded-xl transition flex-grow" onclick="giveTrainerHint()">💡 Подсказать черту</button>
+                        <button class="bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs px-4 py-3 rounded-xl transition flex-grow" onclick="skipTrainerCard()">Пропустить</button>
+                    </div>
+                </div>
+            `;
+
+            const gridsContainer = document.getElementById("trainer-grids-container");
+            trainerWritersList = [];
+            activeTrainerCharIndex = 0;
+
+            chars.forEach((char, idx) => {
+                const square = document.createElement("div");
+                square.id = `trainer-square-${idx}`;
+                square.className = "tianzige-grid flex items-center justify-center relative";
+                if (idx === 0) square.classList.add("active-char");
+
+                const writerTarget = document.createElement("div");
+                writerTarget.id = `trainer-writer-${idx}`;
+                writerTarget.className = "w-[170px] h-[170px] z-10";
+                square.appendChild(writerTarget);
+                gridsContainer.appendChild(square);
+
+                if (window.HanziWriter) {
+                    try {
+                        const writer = HanziWriter.create(writerTarget.id, char, {
+                            width: 170,
+                            height: 170,
+                            showCharacter: false,
+                            showOutline: trainerShowOutline,
+                            padding: 10,
+                            strokeColor: '#fbbf24', // Янтарный контур черт
+                            drawingColor: '#10b981', // Изумрудная линия при рисовании
+                            highlightColor: '#10b981'
+                        });
+                        trainerWritersList.push(writer);
+                    } catch(e) {
+                        console.error("Ошибка инициализации HanziWriter в тренажере", e);
+                    }
+                }
+            });
+
+            startSequentialTrainerQuiz();
+        }
+
+        function startSequentialTrainerQuiz() {
+            if (trainerWritersList.length === 0) return;
+
+            // Синхронизируем начальное состояние контуров
+            trainerWritersList.forEach(w => {
+                if (trainerShowOutline) w.showOutline();
+                else w.hideOutline();
+            });
+
+            function quizTrainerChar(idx) {
+                if (idx >= trainerWritersList.length) {
+                    // Слово целиком завершено
+                    currentTrainerCardIndex++;
+                    setTimeout(() => {
+                        loadTrainerCard();
+                    }, 600);
+                    return;
+                }
+
+                // Обновляем визуальные классы подсветки
+                for (let i = 0; i < trainerWritersList.length; i++) {
+                    const sq = document.getElementById(`trainer-square-${i}`);
+                    if (sq) {
+                        sq.classList.remove("active-char", "completed-char");
+                        if (i === idx) sq.classList.add("active-char");
+                        else if (i < idx) sq.classList.add("completed-char");
+                    }
+                }
+
+                activeTrainerCharIndex = idx;
+                trainerWritersList[idx].quiz({
+                    onComplete: function() {
+                        const sq = document.getElementById(`trainer-square-${idx}`);
+                        if (sq) {
+                            sq.classList.remove("active-char");
+                            sq.classList.add("completed-char");
+                        }
+                        quizTrainerChar(idx + 1);
+                    }
+                });
+            }
+
+            quizTrainerChar(activeTrainerCharIndex);
+        }
+
+        window.toggleTrainerOutline = function() {
+            trainerShowOutline = !trainerShowOutline;
+            if (trainerWritersList.length > 0) {
+                trainerWritersList.forEach(w => {
+                    if (trainerShowOutline) w.showOutline();
+                    else w.hideOutline();
+                });
+            }
+        };
+
+        window.giveTrainerHint = function() {
+            if (trainerWritersList.length > 0 && activeTrainerCharIndex < trainerWritersList.length) {
+                // Анимация активного иероглифа ровно один раз
+                trainerWritersList[activeTrainerCharIndex].animateCharacter();
+            }
+        };
+
+        window.skipTrainerCard = function() {
+            currentTrainerCardIndex++;
+            loadTrainerCard();
+        };
+
+        function finishTrainerSession() {
+            const trainerUi = document.getElementById("trainer-ui");
+            if (trainerUi) {
+                trainerUi.innerHTML = `
+                    <div class="text-center py-6">
+                        <span class="text-5xl">✨</span>
+                        <h3 class="text-emerald-400 font-bold text-xl mt-4">Тренировка памяти завершена!</h3>
+                        <p class="text-sm text-zinc-400 mt-1">Вы успешно закрепили написание изученных иероглифов!</p>
+                        <button class="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-6 py-2.5 rounded-xl transition text-xs mt-6" onclick="document.getElementById('trainer-ui-wrapper').style.display='none'">Вернуться на сайт</button>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
